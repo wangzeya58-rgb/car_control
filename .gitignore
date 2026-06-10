@@ -1,0 +1,57 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Python virtual environments
+.venv/
+venv/
+env/
+.venv_voice39/
+
+# Test / runtime cache
+.pytest_cache/
+.cache/
+
+# Logs and runtime outputs
+*.log
+*.csv
+logs/
+car_control_ros/logs/
+car_control_http/logs/
+car_control_ros_stable_20260507/logs/
+
+# Videos and recordings
+*.mp4
+*.avi
+*.mkv
+*.bag
+*.orig.bag
+
+# Large archives
+*.tar
+*.tar.gz
+*.tar.xz
+*.zip
+*.7z
+
+# Model weights
+*.pt
+
+# ROS / catkin build outputs
+build/
+devel/
+install/
+.catkin_tools/
+
+# Editor / OS files
+.DS_Store
+.vscode/
+.idea/
+
+# Historical backup directories
+car_control_ros_stable_20260507/
+
+# External / firmware source not in current GitHub scope
+esp32_src/
