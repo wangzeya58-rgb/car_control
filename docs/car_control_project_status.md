@@ -4,6 +4,47 @@
 
 本文档中的 `~/car_control` 是项目目录示例路径；如果你的项目不在该目录，请替换为自己的项目路径。
 
+本文档中的 `~/car_bag_ws` 是原始测试环境的 ROS 工作空间示例路径。新用户可以使用 `~/catkin_ws` 或自己的 catkin 工作空间路径。
+
+## 外部依赖边界
+
+当前 GitHub 仓库主要保存上层控制程序、Agent、MotionController、巡线程序、测试脚本和文档。
+
+本仓库包含：
+
+- `external_ros/ymtec_diffcar/`：当前实车测试使用的 ROS 底盘包最小副本。
+- `external_ros/mini_laser_driver/`：当前完整 `ymtec_diffcar.launch` 默认依赖的雷达驱动包最小副本。
+
+本仓库不包含：
+
+- `yolov8n.pt` 模型权重
+- STM32 / ESP32 底层固件源码
+- Python 虚拟环境
+- 历史日志、视频、bag、CSV
+
+ROS 实车运行前，需要先把 `external_ros/ymtec_diffcar/` 和 `external_ros/mini_laser_driver/` 复制或软链接到 catkin 工作空间的 `src/` 下，再执行 `catkin_make` 并 source `devel/setup.zsh`。
+
+当前完整 `ymtec_diffcar.launch` 默认 include `mini_laser_driver`。如果没有该包，完整 launch 会因为找不到 `mini_laser_driver` 而失败。
+
+`yolov8n.pt` 不提交到 GitHub。用户需要按 README 说明自行下载并放置。
+
+当前 FastAPI / ROS 控制链路依赖 `cmd_vel_remap.py` 将 `/cmd_vel_raw` 转换为底盘实际使用的 `/cmd_vel`。
+
+## external_ros/ymtec_diffcar 和 external_ros/mini_laser_driver
+
+当前仓库提供 `external_ros/ymtec_diffcar/` 作为底盘 ROS 包最小副本，并提供 `external_ros/mini_laser_driver/` 作为当前完整 launch 默认依赖的雷达驱动包最小副本。
+
+这些目录不是 `car_control` 主 Python 代码的一部分。使用时需要复制或软链接到 catkin 工作空间的 `src/` 下，再编译和 source 环境。
+
+`ymtec_diffcar.launch` 会启动：
+
+- `usb_to_ros_node`
+- `cmd_vel_remap.py`
+- `cam_pub.py`
+- `mini_laser_driver`
+
+如果没有 `mini_laser_driver`，完整 launch 中的雷达 include 会失败。当前仓库已提供 `external_ros/mini_laser_driver/` 副本，应和 `ymtec_diffcar` 一起放入同一个 catkin 工作空间。若暂时不使用雷达，后续可新增 `no_lidar` launch，或临时手动注释掉雷达 include；本次不新增 `no_lidar` launch。
+
 ## 1. 当前巡线主文件与待确认阶段记录
 
 ```text

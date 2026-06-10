@@ -30,6 +30,205 @@ docs/car_control_project_status.md
 
 文档中涉及的 `/home/zyw/...` 为原始开发环境或历史测试记录，不作为用户必须使用的路径。
 
+## 使用说明
+
+### 当前开发版本
+
+本项目当前开发 / 测试环境：
+
+```text
+- Ubuntu 20.04
+- ROS Noetic
+- Python 3
+- catkin 工作空间
+```
+
+原始测试工作空间示例为 `~/car_bag_ws`。这不是用户必须使用的路径；新用户可以使用常见的 `~/catkin_ws`，或自己的 catkin 工作空间路径。
+
+### 本仓库包含什么
+
+`car_control` 仓库主要包含上层控制与实验代码：
+
+- FastAPI 接口：`app.py`
+- Agent 控制层：`car_control_agent/`
+- MotionController 运动控制层：`motion/`
+- HTTP / ROS Backend 适配代码
+- 巡线程序：`car_control_ros/line_follow_path_ros.py`
+- 测试脚本：`tests/`
+- 项目文档：`docs/`
+
+### 本仓库不包含什么
+
+为了避免上传大文件和历史构建产物，本仓库不包含：
+
+- `yolov8n.pt` 模型权重
+- STM32 / ESP32 底层固件源码
+- Python 虚拟环境
+- 历史日志、视频、bag、CSV
+
+本仓库在 `external_ros/ymtec_diffcar/` 和 `external_ros/mini_laser_driver/` 中提供当前实车测试使用的 ROS 包最小副本，包括底盘 launch、`cmd_vel_remap.py`、摄像头发布脚本、底盘串口节点源码和雷达驱动源码。
+
+### 为什么需要 catkin 工作空间
+
+ROS Noetic 的包需要放在 catkin 工作空间中编译和索引。`external_ros/ymtec_diffcar/` 和 `external_ros/mini_laser_driver/` 只是随仓库保存的 ROS package 副本，不会自动被 ROS 找到。
+
+因此不能直接在 `car_control` 目录里执行：
+
+```zsh
+roslaunch ymtec_diffcar ymtec_diffcar.launch
+```
+
+除非你的 ROS 环境已经能通过 `source ~/catkin_ws/devel/setup.zsh` 找到 `ymtec_diffcar` 包。
+
+### 外部 ROS 底盘包副本
+
+本仓库在 `external_ros/ymtec_diffcar/` 中提供当前实车测试使用的 `ymtec_diffcar` ROS 包最小副本，并在 `external_ros/mini_laser_driver/` 中提供当前完整 launch 默认依赖的雷达驱动包副本。
+
+注意：这些目录只是随仓库保存的 ROS package 副本，不能直接在 `car_control` 根目录中通过 `roslaunch ymtec_diffcar ymtec_diffcar.launch` 使用。ROS 的 `roslaunch ymtec_diffcar ymtec_diffcar.launch` 需要在 catkin 工作空间中找到 `ymtec_diffcar` package，同时当前完整 launch 还需要找到 `mini_laser_driver` package。
+
+普通用户推荐复制方式：
+
+```bash
+# 1. 创建 catkin 工作空间
+mkdir -p ~/catkin_ws/src
+
+# 2. 将本仓库提供的 ROS 包副本复制到 catkin_ws/src
+cd ~/car_control
+cp -r external_ros/ymtec_diffcar ~/catkin_ws/src/ymtec_diffcar
+cp -r external_ros/mini_laser_driver ~/catkin_ws/src/mini_laser_driver
+
+# 3. 编译工作空间
+cd ~/catkin_ws
+catkin_make
+
+# 4. 加载 ROS 环境
+source /opt/ros/noetic/setup.zsh
+source ~/catkin_ws/devel/setup.zsh
+
+# 5. 启动底盘 launch
+roslaunch ymtec_diffcar ymtec_diffcar.launch
+```
+
+开发者也可以使用软链接方式：
+
+```bash
+mkdir -p ~/catkin_ws/src
+ln -s ~/car_control/external_ros/ymtec_diffcar ~/catkin_ws/src/ymtec_diffcar
+ln -s ~/car_control/external_ros/mini_laser_driver ~/catkin_ws/src/mini_laser_driver
+
+cd ~/catkin_ws
+catkin_make
+source /opt/ros/noetic/setup.zsh
+source ~/catkin_ws/devel/setup.zsh
+roslaunch ymtec_diffcar ymtec_diffcar.launch
+```
+
+复制方式更适合普通用户。软链接方式适合开发者，因为 `external_ros/ymtec_diffcar` 和 `external_ros/mini_laser_driver` 更新后，catkin 工作空间中会同步生效。
+
+### mini_laser_driver 说明
+
+`ymtec_diffcar.launch` 中包含雷达启动：
+
+```xml
+<include file="$(find mini_laser_driver)/launch/mini_laser.launch" />
+```
+
+因此，当前完整 `ymtec_diffcar.launch` 默认依赖 `mini_laser_driver`，运行完整 launch 前需要在同一个 catkin 工作空间中准备该包。
+
+如果没有 `mini_laser_driver`，启动完整 `ymtec_diffcar.launch` 时雷达 include 会失败。可以选择：
+
+1. 按上面的步骤复制或软链接 `external_ros/mini_laser_driver/`。
+2. 后续新增一个不包含雷达 include 的 `no_lidar` launch。
+3. 临时手动注释掉 `ymtec_diffcar.launch` 中的雷达 include。
+
+本次仓库只提供完整 launch 所需的 ROS 包副本，暂不新增 `no_lidar` launch。
+
+### YOLO 模型文件下载与放置
+
+本仓库通过 `.gitignore` 排除了 `*.pt`，因此 GitHub 中不会包含 `yolov8n.pt`。
+
+如果需要运行 YOLO 相关程序，需要用户自行准备 `yolov8n.pt`。
+
+方法 1：使用 Ultralytics 自动下载：
+
+```bash
+pip install ultralytics
+
+cd ~/car_control
+python3 - <<'PY'
+from ultralytics import YOLO
+YOLO("yolov8n.pt")
+PY
+```
+
+执行后，当前目录下应生成或缓存 `yolov8n.pt`。检查：
+
+```bash
+ls -lh yolov8n.pt
+```
+
+当前历史代码可能按不同工作目录查找模型，因此建议先放置三份：
+
+```bash
+cd ~/car_control
+
+# 根目录模型，供根目录历史融合入口或手动测试使用
+cp yolov8n.pt ./yolov8n.pt
+
+# ROS 目录模型，供 car_control_ros 相关 YOLO 代码使用
+cp yolov8n.pt car_control_ros/yolov8n.pt
+
+# HTTP 目录模型，供 car_control_http 相关 YOLO 代码使用
+cp yolov8n.pt car_control_http/yolov8n.pt
+```
+
+如果你已经在根目录有 `yolov8n.pt`，执行后两条即可：
+
+```bash
+cp yolov8n.pt car_control_ros/yolov8n.pt
+cp yolov8n.pt car_control_http/yolov8n.pt
+```
+
+后续建议统一模型路径到 `models/yolov8n.pt`，但当前版本为了兼容历史入口，暂时保留不同目录的模型放置说明。
+
+### 实车运行前需要准备的外部依赖
+
+如果要运行 ROS 实车巡线或 FastAPI ROS 控制，需要先准备：
+
+- ROS Noetic
+- 一个 catkin 工作空间，例如 `~/catkin_ws`
+- `external_ros/ymtec_diffcar/` 副本已复制或软链接到 catkin 工作空间的 `src/ymtec_diffcar`
+- `external_ros/mini_laser_driver/` 副本已复制或软链接到 catkin 工作空间的 `src/mini_laser_driver`
+- YOLO 模型权重 `yolov8n.pt`，按需要放到对应运行目录
+
+`cmd_vel_remap.py` 的作用是接收标准 ROS 语义的 `/cmd_vel_raw`，再转成当前底盘实际使用的 `/cmd_vel`。当前 FastAPI 运动入口依赖这条链路：
+
+```text
+FastAPI / Agent
+↓
+MotionController
+↓
+/cmd_vel_raw
+↓
+cmd_vel_remap.py
+↓
+/cmd_vel
+↓
+底盘
+```
+
+### 推荐启动顺序
+
+ROS 实车运行建议顺序：
+
+1. 启动 `roscore`。
+2. `source /opt/ros/noetic/setup.zsh`。
+3. 将 `external_ros/ymtec_diffcar/` 和 `external_ros/mini_laser_driver/` 复制或软链接到 `~/catkin_ws/src/`，并执行 `catkin_make`。
+4. `source ~/catkin_ws/devel/setup.zsh`，按你的实际工作空间路径替换。
+5. 启动底盘 launch：`roslaunch ymtec_diffcar ymtec_diffcar.launch`。
+6. 确认 `/cmd_vel`、`/cmd_vel_raw`、`/usb_cam/image_raw`、`/scan` 等话题存在。
+7. 再启动本仓库中的巡线、FastAPI 或 Agent 程序。
+
 ## 保留的硬件调试 / 历史实验脚本
 
 以下根目录脚本当前保留，但不作为当前主运行入口：

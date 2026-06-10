@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<launch>
+    <node pkg="mini_laser_driver" type="mini_laser_driver_node" name="mini_laser" output="screen">
+        <param name="port" value="/dev/ttyUSB0" />
+        <param name="baudrate" value="256000" />
+        <param name="frame_id" value="laser" />
+        <param name="angle_min" value="0.0" />
+        <param name="angle_max" value="6.2831852" />
+        <param name="range_min" value="0.01" />
+        <param name="range_max" value="12.0" />
+        <param name="inverted" value="true" />
+    </node>
+    
+    
+    <node name="rviz" pkg="rviz" type="rviz" args="-d $(find mini_laser_driver)/rviz/mini_show.rviz"/>    
+    
+    
+</launch>

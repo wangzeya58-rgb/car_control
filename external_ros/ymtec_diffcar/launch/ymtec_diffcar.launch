@@ -1,0 +1,37 @@
+<launch>
+      <!-- 底盤串口通信節點 -->
+    <node name="usb_to_ros" pkg="ymtec_diffcar" type="usb_to_ros_node" output="screen">
+        <param name="port" value="/dev/ttyACM0" />
+        <param name="baudrate" value="921600" />
+        <param name="cmd_timeout" value="10" />
+    </node>
+     
+     <!-- cml_vel 映射修正 -->
+  <node
+    pkg="ymtec_diffcar"
+    type="cmd_vel_remap.py"
+    name="cmd_vel_remap"
+    output="screen" /> 
+    
+  <!-- 启动你写的 Python 摄像头发布节点 -->
+  <node 
+    name="usb_cam_publisher" 
+    pkg="ymtec_diffcar"  
+    type="cam_pub.py" 
+    output="screen" 
+  />
+
+  <!-- 雷達 -->
+  <include file="$(find mini_laser_driver)/launch/mini_laser.launch" />
+  
+<!-- 同时启动图像查看
+<node
+    name="image_view"
+    pkg="image_view"
+    type="image_view"
+    args="image:=/usb_cam/image_raw"
+/>
+-->
+  
+  
+</launch>
